@@ -73,7 +73,9 @@
 
 <div class="crm-banner" id="crmBanner">ตัวอย่าง — ยังไม่เชื่อมข้อมูลจริง (รอ backend เฟส 0) · ปุ่มเสนอเป็นการสาธิต</div>
 
-<div class="crm-wrap">
+<!-- HFTH internal add-on; existing CRM API, storage and rights remain unchanged. -->
+<section id="hfthLeadDesk" style="margin:0 0 16px"></section>
+<div class="crm-wrap" id="crmPhase0Original">
   <div class="crm-list">
     <input class="crm-search" id="crmSearch" placeholder="ค้นชื่อ / เบอร์…" aria-label="ค้นหาลูกค้า">
     <div class="crm-rows" id="crmRows"><div class="crm-state">กำลังโหลด…</div></div>
@@ -190,5 +192,6 @@ document.getElementById('crmSearch').addEventListener('input',function(){renderR
 document.getElementById('crmProf').addEventListener('click',function(e){var b=e.target.closest('[data-offer]');if(b)toast('ร่างข้อความเสนอ "'+b.dataset.offer+'" แล้ว (สาธิต)');});
 loadList();
 </script>
+<script src="hfth-crm.js" defer></script>
 </body>
 </html>
