@@ -14,7 +14,7 @@
   try{const d=await api('crmBuyerList');buyers.replaceChildren();
    if(!d.configured){buyers.append(el('p','ยังเชื่อม Finance หรือทะเบียนรับประกันไม่ได้ · ไม่แสดงรายชื่อจำลอง'));return;}
    if(!d.items.length){buyers.append(el('p','ยังไม่พบใบขายหรือรายการลงทะเบียนรับประกัน'));return;}
-   for(const b of d.items)buyers.append(el('p',[b.product,b.vehicle,b.name,(b.source==='WARRANTY'?'รับประกัน':'Finance')+' #'+b.orderRef,b.paidAt].filter(Boolean).join(' · ')));
+   for(const b of d.items)buyers.append(el('p',[b.product,b.vehicle,b.name,(b.source==='WARRANTY'?'รับประกัน':'Finance')+' #'+b.orderRef,(b.evidenceDate?(b.source==='WARRANTY'?'ลงทะเบียน ':'วันที่เอกสาร ')+String(b.evidenceDate).slice(0,10):'')].filter(Boolean).join(' · ')));
   }catch(e){buyers.replaceChildren(el('p',e.message));}
  };
  const tab=(mode)=>{const lead=mode==='lead';x.hidden=!lead;buyers.hidden=lead;leadsTab.setAttribute('aria-pressed',String(lead));buyersTab.setAttribute('aria-pressed',String(!lead));if(lead){x.open=true;reload();}else renderBuyers();};
