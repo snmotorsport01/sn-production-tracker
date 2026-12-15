@@ -196,42 +196,7 @@ document.getElementById('crmSearch').addEventListener('input',function(){renderR
 document.getElementById('crmProf').addEventListener('click',function(e){var b=e.target.closest('[data-offer]');if(b)toast('ร่างข้อความเสนอ "'+b.dataset.offer+'" แล้ว (สาธิต)');});
 loadList();
 </script>
-<script>
-(() => {
-'use strict';
-const leads = document.getElementById('crmLeads');
-const buyers = document.getElementById('crmBuyerPanel');
-const tabs = Array.from(document.querySelectorAll('[data-crm-tab]'));
-const enabledRows = Array.isArray;
-const row = value => {const p=document.createElement('div');p.className='crm-feed-row';p.textContent=value;return p;};
-let generation=0;
-async function show(mode){
-  const isLead = mode==='leads', run=++generation;
-  leads.hidden=!isLead; buyers.hidden=isLead;
-  tabs.forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.crmTab===mode)));
-  const target=document.getElementById(isLead?'crmLeadResults':'crmBuyerResults');
-  target.textContent='กำลังโหลด…';
-  let data;
-  try{
-    const u=new URL(API_URL);
-    u.searchParams.set('api',isLead?'crmHfthList':'crmBuyerList');
-    data=await (await window.snFetch(u.href)).json();
-  }catch(_){}
-  if(run!==generation)return;
-  if(!data||data.success!==true){
-    const code=Number(data&&data.code);
-    target.textContent=code===401||code===403?'ไม่มีสิทธิ์ดูรายชื่อนี้':'ยังโหลดข้อมูลจากระบบจริงไม่ได้';
-    return;
-  }
-  if(!isLead&&data.configured!==true){target.textContent='ยังไม่ได้เชื่อมแหล่งออเดอร์ที่ชำระแล้ว';return;}
-  if(!enabledRows(data.items)){target.textContent='ยังโหลดข้อมูลจากระบบจริงไม่ได้';return;}
-  const items=data.items.filter(x=>x&&typeof x==='object'&&(!isLead||(x.consent===true&&x.status!=='DO_NOT_CONTACT')));
-  if(items.length===0){target.textContent=isLead?'ยังไม่มีรายชื่อที่อนุญาตให้ติดต่อ':'ยังไม่พบออเดอร์ที่ชำระแล้ว';return;}
-  target.replaceChildren(...items.map(x=>row((isLead?[x.name,x.product,x.vehicle,x.contact]:[x.name,x.product,x.vehicle,x.orderRef,x.paidAt]).filter(Boolean).join(' · '))));
-}
-tabs.forEach(button=>button.addEventListener('click',()=>show(button.dataset.crmTab)));
-if(leads&&buyers)show('leads');
-})();
-</script>
+<script src="crm-form-tabs.js" defer></script>
 </body>
 </html>
+
