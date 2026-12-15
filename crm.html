@@ -67,9 +67,14 @@
 .crm-toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
 @media (max-width:760px){.crm-wrap{grid-template-columns:1fr}.crm-rows{max-height:40vh}.crm-stats{grid-template-columns:1fr 1fr}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
+.crm-tabs{display:flex;gap:8px;margin-bottom:16px;flex-wrap:wrap}.crm-tabs button{padding:9px 14px;border:1px solid var(--hair);border-radius:8px;background:var(--panel);color:var(--ink);cursor:pointer}.crm-tabs button[aria-pressed=true]{border-color:var(--gold);color:var(--gold)}#crmBuyerPanel>h2,#crmLeads h2,#crmBuyerPanel h2{font-size:16px;margin:12px 0}.crm-feed-row{padding:10px 0;border-bottom:1px solid var(--hair)}
 </style>
 </head>
 <body>
+<nav aria-label="CRM" class="crm-tabs"><button type="button" aria-pressed="true" data-crm-tab="leads">ผู้สนใจ</button><button type="button" aria-pressed="false" data-crm-tab="buyers">ลูกค้าที่ซื้อแล้ว</button></nav>
+<section class="crm-card" id="crmLeads"><h2>ผู้สนใจ AURA / AXIS</h2><p>แสดงเฉพาะรายชื่อที่อนุญาตให้ SN ติดต่อกลับ</p><div id="crmLeadResults" aria-live="polite">กำลังโหลด…</div></section>
+<div id="crmBuyerPanel" hidden><section class="crm-card"><h2>ออเดอร์ที่ชำระแล้ว</h2><div id="crmBuyerResults" aria-live="polite"></div></section>
+<h2>ค้นประวัติลูกค้าและการรับประกัน</h2>
 
 <div class="crm-banner" id="crmBanner">ตัวอย่าง — ยังไม่เชื่อมข้อมูลจริง (รอ backend เฟส 0) · ปุ่มเสนอเป็นการสาธิต</div>
 
@@ -81,6 +86,7 @@
   <div class="crm-card"><div id="crmProf"><div class="crm-state">เลือกลูกค้าทางซ้าย</div></div></div>
 </div>
 
+</div>
 <div class="crm-toast" id="crmToast"></div>
 
 <link rel="stylesheet" href="axis.css">
@@ -189,6 +195,43 @@ document.getElementById('crmRows').addEventListener('click',function(e){var b=e.
 document.getElementById('crmSearch').addEventListener('input',function(){renderRows(this.value.trim());});
 document.getElementById('crmProf').addEventListener('click',function(e){var b=e.target.closest('[data-offer]');if(b)toast('ร่างข้อความเสนอ "'+b.dataset.offer+'" แล้ว (สาธิต)');});
 loadList();
+</script>
+<script>
+(() => {
+'use strict';
+const leads = document.getElementById('crmLeads');
+const buyers = document.getElementById('crmBuyerPanel');
+const tabs = Array.from(document.querySelectorAll('[data-crm-tab]'));
+const enabledRows = Array.isArray;
+const row = value => {const p=document.createElement('div');p.className='crm-feed-row';p.textContent=value;return p;};
+let generation=0;
+async function show(mode){
+  const isLead = mode==='leads', run=++generation;
+  leads.hidden=!isLead; buyers.hidden=isLead;
+  tabs.forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.crmTab===mode)));
+  const target=document.getElementById(isLead?'crmLeadResults':'crmBuyerResults');
+  target.textContent='กำลังโหลด…';
+  let data;
+  try{
+    const u=new URL(API_URL);
+    u.searchParams.set('api',isLead?'crmHfthList':'crmBuyerList');
+    data=await (await window.snFetch(u.href)).json();
+  }catch(_){}
+  if(run!==generation)return;
+  if(!data||data.success!==true){
+    const code=Number(data&&data.code);
+    target.textContent=code===401||code===403?'ไม่มีสิทธิ์ดูรายชื่อนี้':'ยังโหลดข้อมูลจากระบบจริงไม่ได้';
+    return;
+  }
+  if(!isLead&&data.configured!==true){target.textContent='ยังไม่ได้เชื่อมแหล่งออเดอร์ที่ชำระแล้ว';return;}
+  if(!enabledRows(data.items)){target.textContent='ยังโหลดข้อมูลจากระบบจริงไม่ได้';return;}
+  const items=data.items.filter(x=>x&&typeof x==='object'&&(!isLead||(x.consent===true&&x.status!=='DO_NOT_CONTACT')));
+  if(items.length===0){target.textContent=isLead?'ยังไม่มีรายชื่อที่อนุญาตให้ติดต่อ':'ยังไม่พบออเดอร์ที่ชำระแล้ว';return;}
+  target.replaceChildren(...items.map(x=>row((isLead?[x.name,x.product,x.vehicle,x.contact]:[x.name,x.product,x.vehicle,x.orderRef,x.paidAt]).filter(Boolean).join(' · '))));
+}
+tabs.forEach(button=>button.addEventListener('click',()=>show(button.dataset.crmTab)));
+if(leads&&buyers)show('leads');
+})();
 </script>
 </body>
 </html>
